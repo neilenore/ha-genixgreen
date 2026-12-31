@@ -1,5 +1,6 @@
 """Tests with replies recorded from a real QDT30WD battery (from the aiobmsble project)."""
 
+from dataclasses import replace
 from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -94,6 +95,9 @@ def test_protocol_314ah():
     assert (data.pack, data.soc, data.cycles) == (3, 81, 43)
     assert (data.remaining_ah, data.full_ah) == (265.51, 327.87)
     assert (data.charged_kwh, data.discharged_kwh) == (776.633, 743.62)
+    assert data.runtime == 19.35
+    assert replace(data, current=0.0).runtime is None
+    assert replace(data, current=5.0).runtime is None
 
 
 @pytest.mark.parametrize("bad", [b"~\r", FRAME[:40] + b"0" + FRAME[41:], FRAME[:60] + b"\r", b"~" + b"zz" * 30 + b"\r"])
@@ -107,12 +111,12 @@ async def test_sensors_and_unload(hass):
     entry, _ = await add(hass, client)
     assert entry.state is ConfigEntryState.LOADED
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-    assert len(entities) == 36
+    assert len(entities) == 37
     base = "sensor.qdt31wd00048264_"
     expected = {"battery": "90", "voltage": "53.07", "current": "-2.77", "power": "-147.0", "cell_1": "3.318",
                 "cell_difference": "2", "cycles": "43", "ambient_temperature": "24", "board_temperature": "23",
                 "cell_temperature_1": "22", "remaining_capacity": "91.65", "health": "100", "full_capacity": "102.26",
-                "energy_charged": "247.077", "energy_discharged": "238.126", "pack_number": "1"}
+                "energy_charged": "247.077", "energy_discharged": "238.126", "pack_number": "1", "runtime": "33.09"}
     for key, value in expected.items():
         assert hass.states.get(base + key).state == value, key
     client.write_gatt_char.assert_awaited_once_with(WRITE_UUID, STATUS_REQUEST, response=True)

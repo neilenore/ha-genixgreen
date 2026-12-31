@@ -35,6 +35,11 @@ class BatteryData:
     temperatures: tuple[int | None, ...]
 
     @property
+    def runtime(self) -> float | None:
+        """Hours until empty at the present current. None while charging or idle."""
+        return round(self.remaining_ah / -self.current, 2) if self.current < 0 else None
+
+    @property
     def cell_min(self) -> float | None:
         """Lowest cell voltage."""
         return min((c for c in self.cells if c), default=None)

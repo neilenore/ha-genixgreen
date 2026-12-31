@@ -18,6 +18,7 @@
   "entity": {
     "sensor": {
       "remaining_ah": { "name": "Remaining capacity" },
+      "runtime": { "name": "Runtime" },
       "full_ah": { "name": "Full capacity" },
       "charged_kwh": { "name": "Energy charged" },
       "discharged_kwh": { "name": "Energy discharged" },

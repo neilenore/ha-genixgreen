@@ -3,6 +3,8 @@
 Reads GenixGreen LiFePO4 batteries (Bluetooth names starting with `QDT`) directly over Bluetooth.
 Each battery becomes its own device.
 
+Unofficial, not affiliated with GenixGreen.
+
 **Read-only.** The only command it sends is a status request. It cannot change battery settings.
 
 ## Install
@@ -18,6 +20,7 @@ ESPHome Bluetooth proxy with active connections.
 
 - Batteries are read one at a time, once a minute, and disconnected after each reading.
 - After two missed readings the last values stay. On the third, the sensors become unavailable.
+- Runtime is the time to 0% at the present current. It is unknown while charging or idle.
 - Negative current and power mean the battery is discharging.
 - The GenixGreen app may fail to connect during a reading. Try it again.
 

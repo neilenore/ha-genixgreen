@@ -19,6 +19,7 @@ from homeassistant.const import (
     UnitOfEnergy,
     UnitOfPower,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
@@ -74,6 +75,14 @@ SENSORS: tuple[GenixGreenSensorDescription, ...] = (
         native_unit_of_measurement="Ah",
         suggested_display_precision=1,
         value_fn=lambda d: d.remaining_ah,
+    ),
+    GenixGreenSensorDescription(
+        key="runtime",
+        translation_key="runtime",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=1,
+        value_fn=lambda d: d.runtime,
     ),
     GenixGreenSensorDescription(
         key="full_ah",
