@@ -1,0 +1,36 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choose a battery to add.",
+        "data": { "address": "Battery" }
+      },
+      "confirm": { "description": "Do you want to add {name}?" }
+    },
+    "abort": {
+      "already_configured": "This battery is already added.",
+      "already_in_progress": "This battery is already being added.",
+      "no_devices_found": "No new GenixGreen battery is in range of a Bluetooth receiver.",
+      "not_supported": "This device is not a supported GenixGreen battery."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining_ah": { "name": "Remaining capacity" },
+      "full_ah": { "name": "Full capacity" },
+      "charged_kwh": { "name": "Energy charged" },
+      "discharged_kwh": { "name": "Energy discharged" },
+      "pack": { "name": "Pack number" },
+      "cell_difference": { "name": "Cell difference" },
+      "cell_min": { "name": "Lowest cell voltage" },
+      "cell_max": { "name": "Highest cell voltage" },
+      "soh": { "name": "Health" },
+      "cycles": { "name": "Cycles" },
+      "cell": { "name": "Cell {number}" },
+      "temp_cell": { "name": "Cell temperature {number}" },
+      "temp_ambient": { "name": "Ambient temperature" },
+      "temp_board": { "name": "Board temperature" }
+    }
+  }
+}

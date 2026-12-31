@@ -1,0 +1,19 @@
+{
+  "domain": "genixgreen_ble",
+  "name": "GenixGreen Battery",
+  "bluetooth": [
+    {
+      "local_name": "QDT*",
+      "service_uuid": "0000564b-0000-1000-8000-00805f9b34fb",
+      "connectable": true
+    }
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/patman15/aiobmsble",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.2.0"
+}
