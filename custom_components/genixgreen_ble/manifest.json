@@ -11,9 +11,9 @@
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["bluetooth_adapters"],
-  "documentation": "https://github.com/patman15/aiobmsble",
+  "documentation": "https://github.com/neilenore/ha-genixgreen",
   "integration_type": "device",
   "iot_class": "local_polling",
   "requirements": [],
-  "version": "0.2.2"
+  "version": "0.3.0"
 }

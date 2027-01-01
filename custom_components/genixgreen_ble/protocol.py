@@ -28,6 +28,7 @@ class BatteryData:
     remaining_ah: float
     full_ah: float
     pack: int
+    status_code: str
     charged_kwh: float | None
     discharged_kwh: float | None
     cycles: int
@@ -38,6 +39,21 @@ class BatteryData:
     def runtime(self) -> float | None:
         """Hours until empty at the present current. None while charging or idle."""
         return round(self.remaining_ah / -self.current, 2) if self.current < 0 else None
+
+    @property
+    def stored_kwh(self) -> float:
+        """Energy left, at the nominal 3.2 V per cell."""
+        return round(self.remaining_ah * 3.2 * len(self.cells) / 1000, 2)
+
+    @property
+    def lowest_cell(self) -> int | None:
+        """Number of the cell with the lowest voltage, the first one if several share it."""
+        return None if (low := self.cell_min) is None else self.cells.index(low) + 1
+
+    @property
+    def highest_cell(self) -> int | None:
+        """Number of the cell with the highest voltage, the first one if several share it."""
+        return None if (high := self.cell_max) is None else self.cells.index(high) + 1
 
     @property
     def cell_min(self) -> float | None:
@@ -117,6 +133,8 @@ def parse_status(frame: bytes) -> BatteryData:
         remaining_ah=_u16(msg, base + 4) / 100,
         full_ah=_u16(msg, base + 7) / 100,
         pack=msg[1],
+        # Not decoded yet. All zero in normal use, so a change is worth a look.
+        status_code=msg[base + 13 : base + 19].hex().upper(),
         charged_kwh=int.from_bytes(totals[4:8], "big") / 1000 if complete else None,
         discharged_kwh=int.from_bytes(totals[12:16], "big") / 1000 if complete else None,
         cycles=_u16(msg, base + 9),

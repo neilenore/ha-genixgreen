@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 import logging
 
 from bleak.exc import BleakError
@@ -12,6 +13,7 @@ from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import (
@@ -47,9 +49,13 @@ class GenixGreenCoordinator(DataUpdateCoordinator[BatteryData]):
             update_interval=SCAN_INTERVAL,
         )
         self.address: str = entry.unique_id or ""
+        self.last_read: datetime | None = None
+        self.signal: int | None = None
         self._missed = 0
 
     async def _async_update_data(self) -> BatteryData:
+        info = bluetooth.async_last_service_info(self.hass, self.address, connectable=True)
+        self.signal = info.rssi if info else None
         lock = self.hass.data.setdefault(LOCK, asyncio.Lock())
         try:
             async with lock:
@@ -61,6 +67,7 @@ class GenixGreenCoordinator(DataUpdateCoordinator[BatteryData]):
                 return self.data
             raise UpdateFailed(f"Could not read {self.name}: {err!r}") from err
         self._missed = 0
+        self.last_read = dt_util.utcnow()
         return data
 
     async def _read(self) -> BatteryData:

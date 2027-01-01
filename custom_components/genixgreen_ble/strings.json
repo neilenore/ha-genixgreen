@@ -19,6 +19,11 @@
     "sensor": {
       "remaining_ah": { "name": "Remaining capacity" },
       "runtime": { "name": "Runtime" },
+      "stored_kwh": { "name": "Stored energy" },
+      "lowest_cell": { "name": "Lowest cell" },
+      "highest_cell": { "name": "Highest cell" },
+      "status_code": { "name": "Status code" },
+      "last_read": { "name": "Last reading" },
       "full_ah": { "name": "Full capacity" },
       "charged_kwh": { "name": "Energy charged" },
       "discharged_kwh": { "name": "Energy discharged" },

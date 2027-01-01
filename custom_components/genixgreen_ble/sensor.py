@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -13,6 +14,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     PERCENTAGE,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
@@ -83,6 +85,35 @@ SENSORS: tuple[GenixGreenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.HOURS,
         suggested_display_precision=1,
         value_fn=lambda d: d.runtime,
+    ),
+    GenixGreenSensorDescription(
+        key="stored_kwh",
+        translation_key="stored_kwh",
+        device_class=SensorDeviceClass.ENERGY_STORAGE,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=1,
+        value_fn=lambda d: d.stored_kwh,
+    ),
+    GenixGreenSensorDescription(
+        key="lowest_cell",
+        translation_key="lowest_cell",
+        state_class=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.lowest_cell,
+    ),
+    GenixGreenSensorDescription(
+        key="highest_cell",
+        translation_key="highest_cell",
+        state_class=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.highest_cell,
+    ),
+    GenixGreenSensorDescription(
+        key="status_code",
+        translation_key="status_code",
+        state_class=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.status_code,
     ),
     GenixGreenSensorDescription(
         key="full_ah",
@@ -156,6 +187,32 @@ SENSORS: tuple[GenixGreenSensorDescription, ...] = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class GenixGreenLinkDescription(SensorEntityDescription):
+    """Sensor about the Bluetooth connection, not about the battery."""
+
+    value_fn: Callable[[GenixGreenCoordinator], int | datetime | None]
+
+
+LINK_SENSORS: tuple[GenixGreenLinkDescription, ...] = (
+    GenixGreenLinkDescription(
+        key="signal",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: c.signal,
+    ),
+    GenixGreenLinkDescription(
+        key="last_read",
+        translation_key="last_read",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: c.last_read,
+    ),
+)
+
+
 def _item(values: tuple, index: int) -> StateType:
     return values[index] if index < len(values) else None
 
@@ -194,6 +251,7 @@ async def async_setup_entry(
     """Create the sensors of one battery."""
     coordinator = entry.runtime_data
     temps = len(coordinator.data.temperatures)
+    async_add_entities(GenixGreenLinkSensor(coordinator, item) for item in LINK_SENSORS)
     async_add_entities(
         GenixGreenSensor(coordinator, description)
         for description in (
@@ -204,14 +262,13 @@ async def async_setup_entry(
     )
 
 
-class GenixGreenSensor(CoordinatorEntity[GenixGreenCoordinator], SensorEntity):
-    """One value of one battery."""
+class GenixGreenEntity(CoordinatorEntity[GenixGreenCoordinator], SensorEntity):
+    """Shared by all sensors of a battery."""
 
-    entity_description: GenixGreenSensorDescription
     _attr_has_entity_name = True
 
     def __init__(
-        self, coordinator: GenixGreenCoordinator, description: GenixGreenSensorDescription
+        self, coordinator: GenixGreenCoordinator, description: SensorEntityDescription
     ) -> None:
         """Initialize."""
         super().__init__(coordinator)
@@ -224,7 +281,29 @@ class GenixGreenSensor(CoordinatorEntity[GenixGreenCoordinator], SensorEntity):
             serial_number=coordinator.config_entry.title,
         )
 
+
+class GenixGreenSensor(GenixGreenEntity):
+    """One value of one battery."""
+
+    entity_description: GenixGreenSensorDescription
+
     @property
     def native_value(self) -> StateType:
         """Return the value."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class GenixGreenLinkSensor(GenixGreenEntity):
+    """Stays available when the battery cannot be read, since that is when it is useful."""
+
+    entity_description: GenixGreenLinkDescription
+
+    @property
+    def available(self) -> bool:
+        """Return that the value can always be shown."""
+        return True
+
+    @property
+    def native_value(self) -> int | datetime | None:
+        """Return the value."""
+        return self.entity_description.value_fn(self.coordinator)

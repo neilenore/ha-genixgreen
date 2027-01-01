@@ -65,6 +65,7 @@ async def add(hass, client, address=ADDR):
     connect = AsyncMock(return_value=client)
     patches = (
         patch(f"{CO}.establish_connection", connect),
+        patch(f"{CO}.bluetooth.async_last_service_info", return_value=MagicMock(rssi=-70)),
         patch(f"{CO}.bluetooth.async_ble_device_from_address", return_value=MagicMock()),
     )
     for p in patches:
@@ -96,6 +97,8 @@ def test_protocol_314ah():
     assert (data.remaining_ah, data.full_ah) == (265.51, 327.87)
     assert (data.charged_kwh, data.discharged_kwh) == (776.633, 743.62)
     assert data.runtime == 19.35
+    assert (data.status_code, data.stored_kwh) == ("000000000000", 13.59)
+    assert (data.lowest_cell, data.highest_cell) == (9, 2)
     assert replace(data, current=0.0).runtime is None
     assert replace(data, current=5.0).runtime is None
 
@@ -111,12 +114,14 @@ async def test_sensors_and_unload(hass):
     entry, _ = await add(hass, client)
     assert entry.state is ConfigEntryState.LOADED
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-    assert len(entities) == 37
+    assert len(entities) == 43
     base = "sensor.qdt31wd00048264_"
     expected = {"battery": "90", "voltage": "53.07", "current": "-2.77", "power": "-147.0", "cell_1": "3.318",
                 "cell_difference": "2", "cycles": "43", "ambient_temperature": "24", "board_temperature": "23",
                 "cell_temperature_1": "22", "remaining_capacity": "91.65", "health": "100", "full_capacity": "102.26",
-                "energy_charged": "247.077", "energy_discharged": "238.126", "pack_number": "1", "runtime": "33.09"}
+                "energy_charged": "247.077", "energy_discharged": "238.126", "pack_number": "1", "runtime": "33.09",
+                "stored_energy": "4.69", "lowest_cell": "2", "highest_cell": "1", "status_code": "000000000000",
+                "signal_strength": "-70"}
     for key, value in expected.items():
         assert hass.states.get(base + key).state == value, key
     client.write_gatt_char.assert_awaited_once_with(WRITE_UUID, STATUS_REQUEST, response=True)
@@ -134,7 +139,10 @@ async def test_missed_polls_then_recovery(hass):
         await hass.async_block_till_done(wait_background_tasks=True)
         return hass.states.get("sensor.qdt31wd00048264_battery").state
 
+    last = hass.states.get("sensor.qdt31wd00048264_last_reading").state
     assert [await tick(1), await tick(2), await tick(3)] == ["90", "90", "unavailable"]
+    assert hass.states.get("sensor.qdt31wd00048264_last_reading").state == last
+    assert hass.states.get("sensor.qdt31wd00048264_signal_strength").state == "-70"
     connect.side_effect = None
     assert await tick(5) == "90"
 

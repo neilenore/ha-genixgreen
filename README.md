@@ -21,6 +21,9 @@ ESPHome Bluetooth proxy with active connections.
 - Batteries are read one at a time, once a minute, and disconnected after each reading.
 - After two missed readings the last values stay. On the third, the sensors become unavailable.
 - Runtime is the time to 0% at the present current. It is unknown while charging or idle.
+- Status code is not decoded yet. It is all zeros in normal use. If it changes, note what the
+  battery was doing.
+- Stored energy uses the nominal 3.2 V per cell.
 - Negative current and power mean the battery is discharging.
 - The GenixGreen app may fail to connect during a reading. Try it again.
 
